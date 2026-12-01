@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>HEX bags · stake P&amp;L</title>
+    <style>
+      html,
+      body {
+        background: #000;
+        color: #eceae4;
+      }
+    </style>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="controls" aria-label="Simulator controls">
+        <header class="brand">
+          <div class="brand-title">HEX bags</div>
+          <div class="brand-sub">GitHub Pages · 
+            Buy → stake → USD vs cost · inflation on the face
+          </div>
+        </header>
+
+        <fieldset class="seg" aria-label="Size mode">
+          <legend>Bag size</legend>
+          <label class="seg-opt">
+            <input type="radio" name="sizeMode" value="hex" checked />
+            <span>HEX amount</span>
+          </label>
+          <label class="seg-opt">
+            <input type="radio" name="sizeMode" value="usd" />
+            <span>USD spend</span>
+          </label>
+        </fieldset>
+
+        <label class="field" id="amountField">
+          <span>Amount (HEX)</span>
+          <input id="amount" type="number" min="1" step="1" value="1000000" />
+        </label>
+
+        <label class="field" id="spendField" hidden>
+          <span>Spend (USD)</span>
+          <input id="spendUsd" type="number" min="1" step="1" value="1000" />
+        </label>
+
+        <label class="field">
+          <span>Buy date <span class="soft">(single / matrix)</span></span>
+          <input id="buyDate" type="date" value="2020-11-19" />
+        </label>
+
+        <label class="field">
+          <span>Mark as-of <span class="soft">(blank = latest)</span></span>
+          <input id="markDate" type="date" />
+        </label>
+
+        <label class="check">
+          <input id="endToday" type="checkbox" checked />
+          <span>End stake on mark day (auto length)</span>
+        </label>
+
+        <label class="field" id="daysField">
+          <span>Stake days</span>
+          <input id="stakeDays" type="number" min="1" max="5555" value="5555" disabled />
+          <div class="presets" id="dayPresets">
+            <button type="button" data-days="365">365</button>
+            <button type="button" data-days="1820">1820</button>
+            <button type="button" data-days="3650">3650</button>
+            <button type="button" data-days="5555">5555</button>
+          </div>
+        </label>
+
+        <label class="field">
+          <span>Sweep step (days)</span>
+          <select id="sweepStep">
+            <option value="7">7</option>
+            <option value="14">14</option>
+            <option value="30" selected>30</option>
+            <option value="90">90</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Chain</span>
+          <select id="chain">
+            <option value="ehex">eHEX</option>
+            <option value="phex">pHEX</option>
+          </select>
+        </label>
+
+        <label class="check">
+          <input id="bpdExtra" type="checkbox" />
+          <span>BPD extra credit (estimate)</span>
+        </label>
+
+        <label class="check" id="endAtMaturityRow">
+          <input id="endAtMaturity" type="checkbox" />
+          <span>Accrue through full term (not just mark)</span>
+        </label>
+
+        <label class="check">
+          <input id="applyPenalties" type="checkbox" />
+          <span>Apply early/late end penalties</span>
+        </label>
+
+        <div class="actions">
+          <button type="button" class="primary" id="btnBuyCases">
+            Run chart buy cases
+          </button>
+          <button type="button" id="btnOnce">Run one buy</button>
+          <button type="button" id="btnMatrix">Amount matrix</button>
+          <button type="button" id="btnScenarios">Long-stake scenarios</button>
+          <button type="button" id="btnSweep">Sweep buy dates</button>
+          <button type="button" id="btnReply">Copy asker reply</button>
+        </div>
+
+        <div class="actions row2">
+          <button type="button" id="btnExportJson" disabled>Export JSON</button>
+          <button type="button" id="btnExportCsv" disabled>Export CSV</button>
+          <button type="button" id="btnReset">Reset</button>
+        </div>
+
+        <p class="hint">
+          Profitable = USD vs what you paid. Settings autosave. Enter = one buy.
+        </p>
+        <div id="status" class="status" role="status"></div>
+        <div id="dataFresh" class="data-fresh"></div>
+      </aside>
+
+      <main class="main">
+        <section id="inflation" class="inflation" aria-label="HEX inflation pulse">
+          <div class="inflation-head">
+            <div class="inflation-title">Inflation pulse</div>
+            <div id="inflationHeadline" class="inflation-headline">Loading…</div>
+          </div>
+          <div id="inflationCompare" class="inflation-compare" hidden></div>
+          <div id="inflationStats" class="inflation-stats"></div>
+          <div id="inflationSpark" class="inflation-spark" title="Monthly payout per T-share"></div>
+          <div class="inflation-foot">Daily HEX to each T-share — the mint that used to look huge. It’s mostly dead now.</div>
+        </section>
+        <section id="verdict" class="verdict idle" hidden></section>
+        <section id="summary" class="summary-grid" hidden></section>
+        <section id="results" class="results"></section>
+              <footer id="donateFoot" class="donate-foot" aria-label="Donate">
+          <div class="donate-title">Donate</div>
+          <div class="donate-row">
+            <span id="donateLabel" class="donate-label">Tip jar (PLS / PulseChain)</span>
+            <code id="donateAddr" class="donate-addr">0x64fB…F64d</code>
+            <button type="button" id="donateCopy" class="donate-copy">Copy</button>
+          </div>
+          <div id="donateMeta" class="donate-meta">Resolving signed tip jar…</div>
+        </footer>
+      </main>
+    </div>
+    <script type="module" src="./api-shim.js"></script>
+    <script type="module" src="./donate.js"></script>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

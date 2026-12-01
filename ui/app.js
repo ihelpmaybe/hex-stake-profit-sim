@@ -167,16 +167,22 @@ function resetSettings() {
   location.reload();
 }
 
+/** Relative API so GitHub project Pages (/repo/) and local server both work. */
+function apiUrl(path) {
+  const clean = String(path).replace(/^\//, "");
+  return new URL(clean, location.href).href;
+}
+
 async function post(path, body) {
   let res;
   try {
-    res = await fetch(path, {
+    res = await fetch(apiUrl(path), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
   } catch {
-    throw new Error("Can't reach the sim server. Run npm start / start-ui.ps1, then reload.");
+    throw new Error("Can't reach the sim. On Pages wait for data warm; locally run npm start.");
   }
   const text = await res.text();
   let data;
@@ -341,8 +347,10 @@ async function loadInflation(chain) {
   if (!head) return;
   try {
     const [data, both] = await Promise.all([
-      fetch(`/api/inflation?chain=${encodeURIComponent(chain || "ehex")}`).then((r) => r.json()),
-      fetch("/api/inflation?both=1").then((r) => r.json()),
+      fetch(apiUrl(`api/inflation?chain=${encodeURIComponent(chain || "ehex")}`)).then((r) =>
+        r.json(),
+      ),
+      fetch(apiUrl("api/inflation?both=1")).then((r) => r.json()),
     ]);
     if (data.error) throw new Error(data.error);
     head.textContent = data.headline;
@@ -392,7 +400,7 @@ function fmtInflationCell(w) {
 
 async function loadHealth() {
   try {
-    const h = await fetch("/api/health").then((r) => r.json());
+    const h = await fetch(apiUrl("api/health")).then((r) => r.json());
     const el = $("dataFresh");
     if (!el) return;
     el.textContent = `v${h.version || "?"} · data day eHEX ${h.data?.ehexMaxDay ?? "?"} / pHEX ${h.data?.phexMaxDay ?? "?"} · :${h.port}`;
@@ -617,7 +625,7 @@ async function run(kind) {
     const base = inputs();
     saveSettings();
     if (kind === "buy-cases") {
-      const pack = await post("/api/buy-cases", {
+      const pack = await post("api/buy-cases", {
         amount: base.amount,
         spendUsd: base.spendUsd,
         chain: base.chain,
@@ -629,7 +637,7 @@ async function run(kind) {
       remember("buy-cases", pack);
     } else if (kind === "once") {
       if (!base.buyDate) throw new Error("Pick a buy date");
-      const r = await post("/api/once", base);
+      const r = await post("api/once", base);
       renderOnce(r);
       remember("once", r);
     } else if (kind === "matrix") {
@@ -637,7 +645,7 @@ async function run(kind) {
       if (base.spendUsd != null) {
         throw new Error("Amount matrix needs HEX amount mode (not USD spend).");
       }
-      const pack = await post("/api/matrix", {
+      const pack = await post("api/matrix", {
         buyDate: base.buyDate,
         chain: base.chain,
         endToday: base.endToday,
@@ -649,7 +657,7 @@ async function run(kind) {
       renderMatrix(pack);
       remember("matrix", pack);
     } else if (kind === "scenarios") {
-      const pack = await post("/api/scenarios", {
+      const pack = await post("api/scenarios", {
         amount: base.amount,
         spendUsd: base.spendUsd,
         chain: base.chain,
@@ -660,7 +668,7 @@ async function run(kind) {
       renderScenarios(pack);
       remember("scenarios", pack);
     } else if (kind === "sweep") {
-      const sw = await post("/api/sweep", {
+      const sw = await post("api/sweep", {
         amount: base.amount,
         spendUsd: base.spendUsd,
         stakeDays: base.stakeDays,
@@ -673,7 +681,7 @@ async function run(kind) {
       renderSweep(sw);
       remember("sweep", sw);
     } else if (kind === "reply") {
-      const pack = await post("/api/reply", {
+      const pack = await post("api/reply", {
         amount: base.amount ?? 1_000_000,
         buyDate: "2020-07-15",
         stakeDays: 5555,
@@ -745,11 +753,27 @@ document.addEventListener("keydown", (ev) => {
   }
 });
 
-loadSettings();
-syncSizeMode();
-syncEndToday();
-syncChain();
-loadHealth();
+async function boot() {
+  loadSettings();
+  syncSizeMode();
+  syncEndToday();
+  if (window.__HEX_SIM_READY__) {
+    setStatus("Loading chain data…");
+    try {
+      await window.__HEX_SIM_READY__;
+    } catch (e) {
+      setStatus(String(e.message || e), true);
+      return;
+    }
+  }
+  syncChain();
+  loadHealth();
+  $("results").innerHTML = '<div class="empty">Loading chart buy cases…</div>';
+  const kind =
+    lastKind && ["buy-cases", "once", "matrix", "scenarios", "sweep"].includes(lastKind)
+      ? lastKind
+      : "buy-cases";
+  run(kind);
+}
 
-$("results").innerHTML = '<div class="empty">Loading chart buy cases…</div>';
-run(lastKind && ["buy-cases", "once", "matrix", "scenarios", "sweep"].includes(lastKind) ? lastKind : "buy-cases");
+boot();

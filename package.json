@@ -13,6 +13,7 @@
     "ui": "node src/server.js",
     "start": "node src/server.js",
     "smoke": "node scripts/smoke.mjs",
+    "build:pages": "node scripts/build-pages.mjs",
     "test": "node --test test/*.test.js"
   },
   "engines": {
