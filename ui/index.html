@@ -19,7 +19,7 @@
         <header class="brand">
           <div class="brand-title">HEX bags</div>
           <div class="brand-sub">
-            Buy → stake → USD vs cost · inflation on the face
+            Entry date → end stake today → where USD flips to a loss
           </div>
         </header>
 
@@ -105,9 +105,10 @@
         </label>
 
         <div class="actions">
-          <button type="button" class="primary" id="btnBuyCases">
-            Run chart buy cases
+          <button type="button" class="primary" id="btnLossChart">
+            Loss chart (entry → today)
           </button>
+          <button type="button" id="btnBuyCases">Chart buy cases</button>
           <button type="button" id="btnOnce">Run one buy</button>
           <button type="button" id="btnMatrix">Amount matrix</button>
           <button type="button" id="btnScenarios">Long-stake scenarios</button>
@@ -122,7 +123,7 @@
         </div>
 
         <p class="hint">
-          Profitable = USD vs what you paid. Settings autosave. Enter = one buy.
+          Loss chart: each buy date stakes until today (mark = end day). Below zero = underwater vs entry dollars.
         </p>
         <div id="status" class="status" role="status"></div>
         <div id="dataFresh" class="data-fresh"></div>

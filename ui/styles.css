@@ -304,6 +304,22 @@ body {
   max-width: 48rem;
 }
 
+.chart-wrap {
+  width: 100%;
+  margin: 0.35rem 0 0.75rem;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #0c0c0e;
+}
+
+.loss-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 240px;
+}
+
 .verdict {
   border: 1px solid var(--line);
   border-radius: var(--radius);

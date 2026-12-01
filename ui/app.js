@@ -2,6 +2,7 @@ const $ = (id) => document.getElementById(id);
 const PULSE_LAUNCH = "2022-05-13";
 const STORAGE_KEY = "hex-stake-sim-v1";
 const ACTION_BTNS = [
+  "btnLossChart",
   "btnBuyCases",
   "btnOnce",
   "btnMatrix",
@@ -559,32 +560,179 @@ function renderScenarios(pack) {
     <div class="card-grid">${cards}</div>`;
 }
 
-function renderSweep(sw) {
+function lossFrontier(rows) {
+  const ok = rows.filter((r) => !r.error && r.stakedPnlPct != null);
+  let lastGreen = null;
+  let firstLoss = null;
+  for (const r of ok) {
+    if (r.green) lastGreen = r.buyDate;
+    else if (!firstLoss && lastGreen) {
+      firstLoss = r.buyDate;
+      break;
+    } else if (!r.green && !firstLoss && !lastGreen) {
+      // all red from start
+      firstLoss = r.buyDate;
+      break;
+    }
+  }
+  // If early greens then reds: firstLoss after last contiguous green from start
+  lastGreen = null;
+  firstLoss = null;
+  for (const r of ok) {
+    if (r.green) {
+      lastGreen = r.buyDate;
+      firstLoss = null;
+    } else if (lastGreen && !firstLoss) {
+      firstLoss = r.buyDate;
+    } else if (!lastGreen && !firstLoss) {
+      firstLoss = r.buyDate;
+    }
+  }
+  return { lastGreen, firstLoss, ok };
+}
+
+/** SVG: buy date → staked USD P&L % with zero line (loss frontier). */
+function buildPnlChartSvg(rows, { width = 920, height = 280 } = {}) {
+  const ok = rows.filter((r) => !r.error && Number.isFinite(r.stakedPnlPct));
+  if (ok.length < 2) return '<div class="empty">Not enough points for a chart.</div>';
+
+  const pad = { t: 16, r: 16, b: 36, l: 48 };
+  const w = width - pad.l - pad.r;
+  const h = height - pad.t - pad.b;
+  const ys = ok.map((r) => r.stakedPnlPct);
+  let yMin = Math.min(...ys, 0);
+  let yMax = Math.max(...ys, 0);
+  if (yMin === yMax) {
+    yMin -= 10;
+    yMax += 10;
+  }
+  // pad range a bit
+  const yPad = (yMax - yMin) * 0.08;
+  yMin -= yPad;
+  yMax += yPad;
+
+  const xAt = (i) => pad.l + (i / (ok.length - 1)) * w;
+  const yAt = (v) => pad.t + ((yMax - v) / (yMax - yMin)) * h;
+  const zeroY = yAt(0);
+
+  const linePts = ok
+    .map((r, i) => `${xAt(i).toFixed(1)},${yAt(r.stakedPnlPct).toFixed(1)}`)
+    .join(" ");
+
+  // Area split green above zero / red below — simple polyline fill to zero
+  const areaAbove = [];
+  const areaBelow = [];
+  ok.forEach((r, i) => {
+    const x = xAt(i);
+    const y = yAt(r.stakedPnlPct);
+    if (r.stakedPnlPct >= 0) {
+      areaAbove.push(`${x},${y}`);
+    } else {
+      areaBelow.push(`${x},${y}`);
+    }
+  });
+
+  // Continuous area path: line then back along zero
+  const areaPath =
+    `M ${xAt(0)} ${zeroY} ` +
+    ok.map((r, i) => `L ${xAt(i).toFixed(1)} ${yAt(r.stakedPnlPct).toFixed(1)}`).join(" ") +
+    ` L ${xAt(ok.length - 1)} ${zeroY} Z`;
+
+  const ticks = 4;
+  const yTicks = [];
+  for (let t = 0; t <= ticks; t++) {
+    const v = yMax - ((yMax - yMin) * t) / ticks;
+    yTicks.push({ v, y: yAt(v) });
+  }
+
+  const labelIdx = [0, Math.floor(ok.length / 2), ok.length - 1];
+  const xLabels = labelIdx.map((i) => ({
+    x: xAt(i),
+    text: ok[i].buyDate.slice(0, 7),
+  }));
+
+  return `<svg class="loss-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="Staked USD P&L percent by buy date">
+    <rect x="0" y="0" width="${width}" height="${height}" fill="#0c0c0e"/>
+    ${yTicks
+      .map(
+        (t) =>
+          `<line x1="${pad.l}" y1="${t.y.toFixed(1)}" x2="${width - pad.r}" y2="${t.y.toFixed(1)}" stroke="#2a2a2a" stroke-width="1"/>
+           <text x="${pad.l - 6}" y="${t.y + 3}" text-anchor="end" fill="#8b8680" font-size="10">${t.v.toFixed(0)}%</text>`,
+      )
+      .join("")}
+    <line x1="${pad.l}" y1="${zeroY.toFixed(1)}" x2="${width - pad.r}" y2="${zeroY.toFixed(1)}" stroke="#c9a84a" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <text x="${width - pad.r}" y="${zeroY - 4}" text-anchor="end" fill="#c9a84a" font-size="10">0% (flat)</text>
+    <path d="${areaPath}" fill="url(#pnlFill)" opacity="0.35"/>
+    <polyline fill="none" stroke="#ff3d6e" stroke-width="2" points="${linePts}"/>
+    ${ok
+      .map((r, i) => {
+        if (i % Math.ceil(ok.length / 24) !== 0 && i !== ok.length - 1) return "";
+        const fill = r.green ? "#4aab8a" : "#e88a9a";
+        return `<circle cx="${xAt(i).toFixed(1)}" cy="${yAt(r.stakedPnlPct).toFixed(1)}" r="2.5" fill="${fill}">
+          <title>${r.buyDate}: ${r.stakedPnlPct.toFixed(1)}% · cost ${money(r.costUsd)} → ${money(r.stakedMarkUsd)}</title>
+        </circle>`;
+      })
+      .join("")}
+    ${xLabels
+      .map(
+        (l) =>
+          `<text x="${l.x.toFixed(1)}" y="${height - 10}" text-anchor="middle" fill="#8b8680" font-size="10">${l.text}</text>`,
+      )
+      .join("")}
+    <defs>
+      <linearGradient id="pnlFill" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#4aab8a"/>
+        <stop offset="50%" stop-color="#4aab8a" stop-opacity="0.15"/>
+        <stop offset="50%" stop-color="#e88a9a" stop-opacity="0.15"/>
+        <stop offset="100%" stop-color="#e88a9a"/>
+      </linearGradient>
+    </defs>
+  </svg>`;
+}
+
+function renderSweep(sw, { asLossChart = false } = {}) {
+  const { lastGreen, firstLoss, ok } = lossFrontier(sw.rows);
   const green = Boolean(sw.firstGreenBuyDate);
   showVerdict(
-    green
-      ? `First USD-green buy date: ${sw.firstGreenBuyDate}`
-      : "No USD-green buy date in this sweep",
-    green ? "green" : "down",
+    asLossChart
+      ? firstLoss
+        ? `Loss frontier: buys from ~${firstLoss} onward are USD-down (last green ~${lastGreen || "none"})`
+        : green
+          ? `All sampled buys still USD-green through ${lastGreen}`
+          : "No USD-green buys in this window"
+      : green
+        ? `First USD-green buy date: ${sw.firstGreenBuyDate}`
+        : "No USD-green buy date in this sweep",
+    firstLoss || !green ? "down" : "green",
   );
   showSummary([
     ["Size", sizeLabel(sw)],
-    ["Mode", sw.endToday ? "end-on-mark" : `${sw.stakeDays}d fixed`],
+    ["End stake", sw.endToday ? "today / mark" : `${sw.stakeDays}d fixed`],
     ["Step", `${sw.stepDays}d`],
-    ["First green", sw.firstGreenBuyDate || "none"],
+    ["Last green", lastGreen || "none"],
+    ["First loss", firstLoss || "none"],
+    ["Points", String(ok.length)],
   ]);
+
+  const chart = buildPnlChartSvg(sw.rows);
   const cards = sw.rows
     .filter((r) => !r.error)
     .map(
-      (r) => `<div class="card">
+      (r) => `<div class="card ${r.green ? "card-green" : "card-down"}">
         <div class="title"><span>${r.buyDate}</span>${badge(r.green)}</div>
         <div class="line">cost ${money(r.costUsd)} · end ${hexAmt(r.endHex)} HEX</div>
         <div class="pnl">${money(r.stakedMarkUsd)} · ${pct(r.stakedPnlPct)}</div>
       </div>`,
     )
     .join("");
+
   $("results").innerHTML = `
-    <div class="results-head"><h2>Buy-date sweep</h2><div class="meta">${sw.chain} · ${sw.from} → ${sw.to}</div></div>
+    <div class="results-head">
+      <h2>${asLossChart ? "Loss chart · entry → end stake today" : "Buy-date sweep"}</h2>
+      <div class="meta">${sw.chain} · ${sw.from} → ${sw.to} · Y = staked USD P&amp;L %</div>
+    </div>
+    <div class="chart-wrap">${chart}</div>
+    <p class="plain">Each point: buy that day, stake until the mark (today), mark bag to current spot vs what you paid. Below the gold line = loss.</p>
     <div class="card-grid">${cards}</div>`;
 }
 
@@ -667,6 +815,22 @@ async function run(kind) {
       });
       renderScenarios(pack);
       remember("scenarios", pack);
+    } else if (kind === "loss-chart") {
+      const sw = await post("api/sweep", {
+        amount: base.amount,
+        spendUsd: base.spendUsd,
+        endToday: true,
+        applyPenalties: base.applyPenalties,
+        chain: base.chain,
+        bpdExtra: base.bpdExtra,
+        markDate: base.markDate,
+        stepDays: base.stepDays || 30,
+      });
+      // Force end-today checkbox visual sync
+      $("endToday").checked = true;
+      syncEndToday();
+      renderSweep(sw, { asLossChart: true });
+      remember("loss-chart", sw);
     } else if (kind === "sweep") {
       const sw = await post("api/sweep", {
         amount: base.amount,
@@ -678,7 +842,7 @@ async function run(kind) {
         bpdExtra: base.bpdExtra,
         stepDays: base.stepDays,
       });
-      renderSweep(sw);
+      renderSweep(sw, { asLossChart: Boolean(base.endToday) });
       remember("sweep", sw);
     } else if (kind === "reply") {
       const pack = await post("api/reply", {
@@ -708,6 +872,7 @@ async function run(kind) {
   }
 }
 
+$("btnLossChart").addEventListener("click", () => run("loss-chart"));
 $("btnBuyCases").addEventListener("click", () => run("buy-cases"));
 $("btnOnce").addEventListener("click", () => run("once"));
 $("btnMatrix").addEventListener("click", () => run("matrix"));
@@ -768,11 +933,12 @@ async function boot() {
   }
   syncChain();
   loadHealth();
-  $("results").innerHTML = '<div class="empty">Loading chart buy cases…</div>';
+  $("results").innerHTML = '<div class="empty">Building loss chart…</div>';
   const kind =
-    lastKind && ["buy-cases", "once", "matrix", "scenarios", "sweep"].includes(lastKind)
+    lastKind &&
+    ["loss-chart", "buy-cases", "once", "matrix", "scenarios", "sweep"].includes(lastKind)
       ? lastKind
-      : "buy-cases";
+      : "loss-chart";
   run(kind);
 }
 

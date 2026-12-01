@@ -171,6 +171,7 @@ async function handleApi(req, res, pathname) {
         to: body.to || undefined,
         stepDays: body.stepDays ?? 30,
         bpdExtra: Boolean(body.bpdExtra),
+        markDate: body.markDate || undefined,
       });
       send(res, 200, sw);
       return;

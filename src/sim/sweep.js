@@ -22,6 +22,7 @@ export function sweepBuyDates({
   to = null,
   stepDays = 30,
   bpdExtra = false,
+  markDate = undefined,
 } = {}) {
   const full = loadFulldata(chain);
   const startDefault = chain === "phex" ? PULSE_LAUNCH : "2019-12-04";
@@ -44,6 +45,7 @@ export function sweepBuyDates({
         applyPenalties,
         chain,
         bpdExtra,
+        markDate,
       });
       const green = r.mark.profitableStakedUsd === true;
       const row = {
