@@ -34,3 +34,26 @@ test("break-even mark is cost / endHex", () => {
   const expected = r.entry.costUsd / r.accrued.endHex;
   assert.ok(Math.abs(r.mark.breakEvenMarkUsd - expected) < 1e-12);
 });
+
+test("endToday matures on mark day", () => {
+  const r = simulateOnce({
+    amount: 1_000_000,
+    buyDate: "2020-11-19",
+    endToday: true,
+    chain: "ehex",
+  });
+  assert.equal(r.input.endToday, true);
+  assert.equal(r.accrued.stillLocked, false);
+  assert.equal(r.accrued.maturityDay, r.mark.day);
+  assert.ok(r.accrued.endHex > 1_000_000);
+});
+
+test("spendUsd sizes HEX from entry print", () => {
+  const r = simulateOnce({
+    spendUsd: 1000,
+    buyDate: "2020-11-19",
+    endToday: true,
+  });
+  assert.ok(Math.abs(r.entry.costUsd - 1000) < 0.02);
+  assert.ok(r.input.amount > 0);
+});

@@ -9,4 +9,5 @@ export const FILES = {
   ehexFulldata: path.join(DATA_DIR, "fulldataethereum.json"),
   phexFulldata: path.join(DATA_DIR, "fulldatapulsechain.json"),
   ehexUsd: path.join(DATA_DIR, "HEX-USD-1D.json"),
+  ehexBtc: path.join(DATA_DIR, "HEX-BTC-1D.json"),
 };

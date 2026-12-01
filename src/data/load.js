@@ -1,6 +1,18 @@
 import fs from "node:fs";
 import { FILES } from "./paths.js";
 
+function loadOhlcBars(file) {
+  const j = JSON.parse(fs.readFileSync(file, "utf8"));
+  const bars = j.bars || j.data || j;
+  return bars
+    .map((b) => ({
+      t: b.t ?? b.time,
+      c: Number(b.c ?? b.close),
+      date: new Date((b.t ?? b.time) * 1000).toISOString().slice(0, 10),
+    }))
+    .filter((b) => b.t && Number.isFinite(b.c));
+}
+
 /** HEX day ≈ calendar: day 1 ~ 2019-12-04 UTC (matches fulldata). */
 export const HEX_DAY1_UTC = Date.UTC(2019, 11, 4);
 
@@ -43,15 +55,24 @@ function fieldCount(r) {
 }
 
 export function loadEhexUsdBars() {
-  const j = JSON.parse(fs.readFileSync(FILES.ehexUsd, "utf8"));
-  const bars = j.bars || j.data || j;
-  return bars
-    .map((b) => ({
-      t: b.t ?? b.time,
-      c: Number(b.c ?? b.close),
-      date: new Date((b.t ?? b.time) * 1000).toISOString().slice(0, 10),
-    }))
-    .filter((b) => b.t && Number.isFinite(b.c));
+  return loadOhlcBars(FILES.ehexUsd);
+}
+
+export function loadEhexBtcBars() {
+  return loadOhlcBars(FILES.ehexBtc);
+}
+
+/** BTC-USD ≈ HEX-USD / HEX-BTC on matching dates. */
+export function btcUsdOnOrBefore(dateIso) {
+  const usd = priceOnOrBefore(loadEhexUsdBars(), dateIso);
+  const btc = priceOnOrBefore(loadEhexBtcBars(), dateIso);
+  if (!usd || !btc || !(btc.c > 0)) return null;
+  return {
+    date: usd.date,
+    c: usd.c / btc.c,
+    hexUsd: usd.c,
+    hexBtc: btc.c,
+  };
 }
 
 /** Closest bar on or before date (UTC YYYY-MM-DD). */

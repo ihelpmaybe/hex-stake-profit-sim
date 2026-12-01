@@ -16,7 +16,12 @@
     {
       "path": "HEX-USD-1D.json",
       "role": "eHEX USD daily OHLC",
-      "source": "vendored from pulse-sandbox/public/hexchart (CMC via cointrader capture)"
+      "source": "vendored from pulse-sandbox/public/hexchart"
+    },
+    {
+      "path": "HEX-BTC-1D.json",
+      "role": "eHEX priced in BTC (for derived BTC-USD = HEXUSD/HEXBTC)",
+      "source": "vendored from pulse-sandbox/public/hexchart"
     }
   ]
 }

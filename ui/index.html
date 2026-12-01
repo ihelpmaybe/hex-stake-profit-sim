@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>HEX bags · end stake today</title>
+    <style>
+      html,
+      body {
+        background: #000;
+        color: #eceae4;
+      }
+    </style>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="controls" aria-label="Simulator controls">
+        <header class="brand">
+          <div class="brand-title">HEX bags</div>
+          <div class="brand-sub">
+            Buy mark → stake → <em>today = end day</em> → USD vs cost
+          </div>
+        </header>
+
+        <fieldset class="seg" aria-label="Size mode">
+          <legend>Bag size</legend>
+          <label class="seg-opt">
+            <input type="radio" name="sizeMode" value="hex" checked />
+            <span>HEX amount</span>
+          </label>
+          <label class="seg-opt">
+            <input type="radio" name="sizeMode" value="usd" />
+            <span>USD spend</span>
+          </label>
+        </fieldset>
+
+        <label class="field" id="amountField">
+          <span>Amount (HEX)</span>
+          <input id="amount" type="number" min="1" step="1" value="1000000" />
+        </label>
+
+        <label class="field" id="spendField" hidden>
+          <span>Spend (USD)</span>
+          <input id="spendUsd" type="number" min="1" step="1" value="1000" />
+        </label>
+
+        <label class="field">
+          <span>Buy date <span class="soft">(single run)</span></span>
+          <input id="buyDate" type="date" value="2020-11-19" />
+        </label>
+
+        <label class="check">
+          <input id="endToday" type="checkbox" checked />
+          <span>End stake today (auto length)</span>
+        </label>
+
+        <label class="field" id="daysField">
+          <span>Stake days</span>
+          <input id="stakeDays" type="number" min="1" max="5555" value="5555" disabled />
+          <div class="presets" id="dayPresets">
+            <button type="button" data-days="365">365</button>
+            <button type="button" data-days="1820">1820</button>
+            <button type="button" data-days="3650">3650</button>
+            <button type="button" data-days="5555">5555</button>
+          </div>
+        </label>
+
+        <label class="field">
+          <span>Chain</span>
+          <select id="chain">
+            <option value="ehex">eHEX</option>
+            <option value="phex">pHEX</option>
+          </select>
+        </label>
+
+        <label class="check">
+          <input id="bpdExtra" type="checkbox" />
+          <span>BPD extra credit (estimate)</span>
+        </label>
+
+        <label class="check">
+          <input id="endAtMaturity" type="checkbox" />
+          <span>Accrue through full term (not just today)</span>
+        </label>
+
+        <label class="check">
+          <input id="applyPenalties" type="checkbox" />
+          <span>Apply early/late end penalties</span>
+        </label>
+
+        <div class="actions">
+          <button type="button" class="primary" id="btnBuyCases">
+            Run chart buy cases
+          </button>
+          <button type="button" id="btnOnce">Run one buy</button>
+          <button type="button" id="btnScenarios">Long-stake scenarios</button>
+          <button type="button" id="btnSweep">Sweep buy dates</button>
+        </div>
+
+        <p class="hint">
+          Profitable = USD vs what you paid — not “more HEX.” Penalties optional.
+          BTC P&amp;L shown on eHEX runs (derived). Apr→May 2020 price spike is real in the series.
+        </p>
+        <div id="status" class="status" role="status"></div>
+      </aside>
+
+      <main class="main">
+        <section id="verdict" class="verdict idle" hidden></section>
+        <section id="summary" class="summary-grid" hidden></section>
+        <section id="results" class="results"></section>
+      </main>
+    </div>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

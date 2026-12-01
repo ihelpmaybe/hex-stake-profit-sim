@@ -4,6 +4,7 @@ import path from "node:path";
 import { simulateOnce } from "./sim/once.js";
 import { runScenarios } from "./sim/scenarios.js";
 import { sweepBuyDates } from "./sim/sweep.js";
+import { runBuyCases } from "./sim/buyCases.js";
 import {
   formatOnceMarkdown,
   formatScenariosMarkdown,
@@ -16,6 +17,8 @@ function usage() {
 
 Usage:
   node src/cli.js once --amount 1000000 --buy 2020-07-15 --days 5555 [--chain ehex|phex] [--bpd-extra] [--json|--md]
+  node src/cli.js once --spend-usd 1000 --buy 2020-11-19 --end-today [--chain ehex]
+  node src/cli.js buy-cases [--amount 1000000 | --spend-usd 1000] [--chain ehex] [--bpd-extra] [--json]
   node src/cli.js scenarios [--amount 1000000] [--chain ehex] [--bpd-extra] [--phex] [--json|--md] [--out out/scenarios.md]
   node src/cli.js sweep --amount 1000000 --days 5555 [--from 2019-12-04] [--step 30] [--chain ehex] [--bpd-extra] [--json|--md] [--out out/sweep.md]
 `);
@@ -26,8 +29,12 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--amount") args.amount = Number(argv[++i]);
+    else if (a === "--spend-usd") args.spendUsd = Number(argv[++i]);
     else if (a === "--buy") args.buy = argv[++i];
     else if (a === "--days") args.days = Number(argv[++i]);
+    else if (a === "--end-today") args.endToday = true;
+    else if (a === "--end-at") args.endAt = argv[++i];
+    else if (a === "--penalties") args.penalties = true;
     else if (a === "--chain") args.chain = argv[++i];
     else if (a === "--mark") args.mark = argv[++i];
     else if (a === "--from") args.from = argv[++i];
@@ -64,9 +71,13 @@ function main() {
   if (cmd === "once") {
     if (!args.buy) throw new Error("--buy YYYY-MM-DD required");
     const r = simulateOnce({
-      amount: args.amount ?? 1_000_000,
+      amount: args.spendUsd != null ? undefined : (args.amount ?? 1_000_000),
+      spendUsd: args.spendUsd,
       buyDate: args.buy,
-      stakeDays: args.days ?? 5555,
+      stakeDays: args.endToday ? undefined : (args.days ?? 5555),
+      endToday: Boolean(args.endToday),
+      endAt: args.endAt === "maturity" ? "maturity" : "mark",
+      applyPenalties: Boolean(args.penalties),
       chain: args.chain || "ehex",
       markDate: args.mark,
       bpdExtra: args.bpdExtra,
@@ -74,6 +85,25 @@ function main() {
     const text = args.json ? JSON.stringify(r, null, 2) : formatOnceMarkdown(r);
     if (args.out) writeOut(args.out, text);
     else console.log(text);
+    return;
+  }
+
+  if (cmd === "buy-cases") {
+    const pack = runBuyCases({
+      amount: args.amount ?? 1_000_000,
+      spendUsd: args.spendUsd ?? null,
+      chain: args.chain || "ehex",
+      bpdExtra: args.bpdExtra,
+      markDate: args.mark,
+    });
+    const text = JSON.stringify(pack, null, 2);
+    const out = args.out || "out/buy-cases.json";
+    writeOut(out, text);
+    if (!args.json) {
+      console.log(
+        `${pack.summary.green}/${pack.summary.ok} USD-green · best ${pack.summary.bestLabel || "n/a"} · mark ${pack.markDate}`,
+      );
+    } else console.log(text);
     return;
   }
 
