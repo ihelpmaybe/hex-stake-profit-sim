@@ -6,3 +6,5 @@ out/
 .env.*
 .DS_Store
 Thumbs.db
+
+pages-init.json

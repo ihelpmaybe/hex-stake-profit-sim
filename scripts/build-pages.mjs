@@ -202,6 +202,7 @@ window.fetch = async (input, init = {}) => {
         to: body.to || undefined,
         stepDays: body.stepDays ?? 30,
         bpdExtra: Boolean(body.bpdExtra),
+        markDate: body.markDate || undefined,
       }));
     }
     if (method === "POST" && apiPath === "/api/matrix") {
