@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>HEX bags · end stake today</title>
+    <title>HEX bags · stake P&amp;L</title>
     <style>
       html,
       body {
@@ -19,7 +19,7 @@
         <header class="brand">
           <div class="brand-title">HEX bags</div>
           <div class="brand-sub">
-            Buy mark → stake → <em>today = end day</em> → USD vs cost
+            Buy → stake → USD vs cost · inflation on the face
           </div>
         </header>
 
@@ -46,13 +46,18 @@
         </label>
 
         <label class="field">
-          <span>Buy date <span class="soft">(single run)</span></span>
+          <span>Buy date <span class="soft">(single / matrix)</span></span>
           <input id="buyDate" type="date" value="2020-11-19" />
+        </label>
+
+        <label class="field">
+          <span>Mark as-of <span class="soft">(blank = latest)</span></span>
+          <input id="markDate" type="date" />
         </label>
 
         <label class="check">
           <input id="endToday" type="checkbox" checked />
-          <span>End stake today (auto length)</span>
+          <span>End stake on mark day (auto length)</span>
         </label>
 
         <label class="field" id="daysField">
@@ -64,6 +69,16 @@
             <button type="button" data-days="3650">3650</button>
             <button type="button" data-days="5555">5555</button>
           </div>
+        </label>
+
+        <label class="field">
+          <span>Sweep step (days)</span>
+          <select id="sweepStep">
+            <option value="7">7</option>
+            <option value="14">14</option>
+            <option value="30" selected>30</option>
+            <option value="90">90</option>
+          </select>
         </label>
 
         <label class="field">
@@ -81,7 +96,7 @@
 
         <label class="check" id="endAtMaturityRow">
           <input id="endAtMaturity" type="checkbox" />
-          <span>Accrue through full term (not just today)</span>
+          <span>Accrue through full term (not just mark)</span>
         </label>
 
         <label class="check">
@@ -94,15 +109,23 @@
             Run chart buy cases
           </button>
           <button type="button" id="btnOnce">Run one buy</button>
+          <button type="button" id="btnMatrix">Amount matrix</button>
           <button type="button" id="btnScenarios">Long-stake scenarios</button>
           <button type="button" id="btnSweep">Sweep buy dates</button>
+          <button type="button" id="btnReply">Copy asker reply</button>
+        </div>
+
+        <div class="actions row2">
+          <button type="button" id="btnExportJson" disabled>Export JSON</button>
+          <button type="button" id="btnExportCsv" disabled>Export CSV</button>
+          <button type="button" id="btnReset">Reset</button>
         </div>
 
         <p class="hint">
-          Profitable = USD vs what you paid — not “more HEX.” Penalties optional.
-          BTC P&amp;L shown on eHEX runs (derived). Apr→May 2020 price spike is real in the series.
+          Profitable = USD vs what you paid. Settings autosave. Enter = one buy.
         </p>
         <div id="status" class="status" role="status"></div>
+        <div id="dataFresh" class="data-fresh"></div>
       </aside>
 
       <main class="main">
@@ -111,6 +134,7 @@
             <div class="inflation-title">Inflation pulse</div>
             <div id="inflationHeadline" class="inflation-headline">Loading…</div>
           </div>
+          <div id="inflationCompare" class="inflation-compare" hidden></div>
           <div id="inflationStats" class="inflation-stats"></div>
           <div id="inflationSpark" class="inflation-spark" title="Monthly payout per T-share"></div>
           <div class="inflation-foot">Daily HEX to each T-share — the mint that used to look huge. It’s mostly dead now.</div>

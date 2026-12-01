@@ -8,6 +8,10 @@ import { runScenarios } from "./sim/scenarios.js";
 import { sweepBuyDates } from "./sim/sweep.js";
 import { runBuyCases } from "./sim/buyCases.js";
 import { inflationPulse } from "./sim/inflation.js";
+import { runAmountMatrix, buildAskerReply } from "./sim/matrix.js";
+import { loadFulldata } from "./data/load.js";
+
+const pkg = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -69,13 +73,40 @@ function serveStatic(req, res) {
 async function handleApi(req, res, pathname) {
   try {
     if (req.method === "GET" && pathname === "/api/health") {
-      send(res, 200, { ok: true, service: "hex-stake-profit-sim", port: PORT });
+      let ehexMax = null;
+      let phexMax = null;
+      try {
+        ehexMax = loadFulldata("ehex").maxDay;
+        phexMax = loadFulldata("phex").maxDay;
+      } catch {
+        /* ignore */
+      }
+      send(res, 200, {
+        ok: true,
+        service: "hex-stake-profit-sim",
+        version: pkg.version,
+        port: PORT,
+        data: { ehexMaxDay: ehexMax, phexMaxDay: phexMax },
+      });
+      return;
+    }
+
+    if (req.method === "GET" && pathname === "/api/version") {
+      send(res, 200, { name: pkg.name, version: pkg.version });
       return;
     }
 
     if (req.method === "GET" && pathname === "/api/inflation") {
       const u = new URL(req.url || "/", "http://local");
       const chain = u.searchParams.get("chain") === "phex" ? "phex" : "ehex";
+      const both = u.searchParams.get("both") === "1";
+      if (both) {
+        send(res, 200, {
+          ehex: inflationPulse({ chain: "ehex" }),
+          phex: inflationPulse({ chain: "phex" }),
+        });
+        return;
+      }
       send(res, 200, inflationPulse({ chain }));
       return;
     }
@@ -142,6 +173,52 @@ async function handleApi(req, res, pathname) {
         bpdExtra: Boolean(body.bpdExtra),
       });
       send(res, 200, sw);
+      return;
+    }
+
+    if (req.method === "POST" && pathname === "/api/matrix") {
+      const body = await readJson(req);
+      const pack = runAmountMatrix({
+        buyDate: body.buyDate,
+        amounts: body.amounts,
+        lengths: body.lengths,
+        chain: body.chain || "ehex",
+        endToday: Boolean(body.endToday),
+        stakeDays: body.stakeDays ?? 5555,
+        bpdExtra: Boolean(body.bpdExtra),
+        applyPenalties: Boolean(body.applyPenalties),
+        markDate: body.markDate || undefined,
+      });
+      send(res, 200, pack);
+      return;
+    }
+
+    if (req.method === "POST" && pathname === "/api/reply") {
+      const body = await readJson(req);
+      const onceJul = simulateOnce({
+        amount: body.amount ?? 1_000_000,
+        buyDate: body.buyDate || "2020-07-15",
+        stakeDays: body.stakeDays ?? 5555,
+        chain: body.chain || "ehex",
+        endToday: Boolean(body.endToday),
+        bpdExtra: Boolean(body.bpdExtra),
+        applyPenalties: Boolean(body.applyPenalties),
+      });
+      const inflation = inflationPulse({ chain: body.chain || "ehex" });
+      let firstGreen = null;
+      try {
+        const sw = sweepBuyDates({
+          amount: body.amount ?? 1_000_000,
+          stakeDays: 5555,
+          chain: "ehex",
+          stepDays: 30,
+        });
+        firstGreen = sw.firstGreenBuyDate;
+      } catch {
+        /* ignore */
+      }
+      const text = buildAskerReply({ onceJul, inflation, firstGreen });
+      send(res, 200, { text, onceJul, inflation, firstGreen });
       return;
     }
 

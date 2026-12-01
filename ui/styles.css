@@ -260,6 +260,50 @@ body {
   color: var(--faint);
 }
 
+.inflation-compare {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.55rem;
+}
+
+.cmp-chip {
+  background: var(--panel-2);
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  padding: 0.35rem 0.55rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.cmp-chip b {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.actions.row2 {
+  margin-top: 0.15rem;
+}
+
+.data-fresh {
+  margin-top: 0.35rem;
+  font-size: 0.68rem;
+  color: var(--faint);
+  font-family: var(--mono);
+}
+
+.reply-box {
+  white-space: pre-wrap;
+  background: var(--panel);
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  padding: 0.85rem 1rem;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--ink);
+  max-width: 48rem;
+}
+
 .verdict {
   border: 1px solid var(--line);
   border-radius: var(--radius);

@@ -1,6 +1,6 @@
 {
   "name": "hex-stake-profit-sim",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Historical HEX/pHEX buy → stake → USD P&L simulator",
   "type": "module",
@@ -12,6 +12,7 @@
     "scenarios": "node src/cli.js scenarios",
     "ui": "node src/server.js",
     "start": "node src/server.js",
+    "smoke": "node scripts/smoke.mjs",
     "test": "node --test test/*.test.js"
   },
   "engines": {

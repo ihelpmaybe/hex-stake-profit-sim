@@ -5,6 +5,8 @@ import { simulateOnce } from "./sim/once.js";
 import { runScenarios } from "./sim/scenarios.js";
 import { sweepBuyDates } from "./sim/sweep.js";
 import { runBuyCases } from "./sim/buyCases.js";
+import { inflationPulse } from "./sim/inflation.js";
+import { runAmountMatrix, buildAskerReply } from "./sim/matrix.js";
 import {
   formatOnceMarkdown,
   formatScenariosMarkdown,
@@ -21,6 +23,9 @@ Usage:
   node src/cli.js buy-cases [--amount 1000000 | --spend-usd 1000] [--chain ehex] [--bpd-extra] [--json]
   node src/cli.js scenarios [--amount 1000000] [--chain ehex] [--bpd-extra] [--phex] [--json|--md] [--out out/scenarios.md]
   node src/cli.js sweep --amount 1000000 --days 5555 [--from 2019-12-04] [--step 30] [--chain ehex] [--bpd-extra] [--json|--md] [--out out/sweep.md]
+  node src/cli.js matrix --buy 2020-07-15 [--end-today] [--chain ehex]
+  node src/cli.js inflation [--chain ehex]
+  node src/cli.js reply
 `);
 }
 
@@ -151,6 +156,61 @@ function main() {
       );
       writeOut("out/sweep.json", JSON.stringify(sw, null, 2));
     }
+    return;
+  }
+
+  if (cmd === "matrix") {
+    if (!args.buy) throw new Error("--buy YYYY-MM-DD required");
+    const pack = runAmountMatrix({
+      buyDate: args.buy,
+      chain: args.chain || "ehex",
+      endToday: Boolean(args.endToday),
+      stakeDays: args.days ?? 5555,
+      bpdExtra: args.bpdExtra,
+      applyPenalties: Boolean(args.penalties),
+      markDate: args.mark,
+    });
+    const text = JSON.stringify(pack, null, 2);
+    writeOut(args.out || "out/matrix.json", text);
+    console.log(
+      `matrix ${pack.cells.filter((c) => c.ok && c.green).length}/${pack.cells.filter((c) => c.ok).length} green`,
+    );
+    return;
+  }
+
+  if (cmd === "inflation") {
+    const pulse = inflationPulse({ chain: args.chain || "ehex" });
+    if (args.json) console.log(JSON.stringify(pulse, null, 2));
+    else {
+      console.log(pulse.headline);
+      console.log(
+        `now90d payout/T ${pulse.windows.now90d.payoutPerTMedian?.toFixed(2)} · era21-23 ${pulse.windows.era2021_2023.payoutPerTMedian?.toFixed(2)}`,
+      );
+    }
+    return;
+  }
+
+  if (cmd === "reply") {
+    const onceJul = simulateOnce({
+      amount: args.amount ?? 1_000_000,
+      buyDate: "2020-07-15",
+      stakeDays: 5555,
+      chain: "ehex",
+    });
+    const inflation = inflationPulse({ chain: "ehex" });
+    const sw = sweepBuyDates({
+      amount: 1_000_000,
+      stakeDays: 5555,
+      stepDays: 30,
+      chain: "ehex",
+    });
+    console.log(
+      buildAskerReply({
+        onceJul,
+        inflation,
+        firstGreen: sw.firstGreenBuyDate,
+      }),
+    );
     return;
   }
 
