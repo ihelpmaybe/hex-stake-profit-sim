@@ -57,3 +57,16 @@ test("spendUsd sizes HEX from entry print", () => {
   assert.ok(Math.abs(r.entry.costUsd - 1000) < 0.02);
   assert.ok(r.input.amount > 0);
 });
+
+test("pHEX before Pulse launch hard-fails", () => {
+  assert.throws(
+    () =>
+      simulateOnce({
+        amount: 1_000_000,
+        buyDate: "2020-07-15",
+        endToday: true,
+        chain: "phex",
+      }),
+    /Pulse launch/,
+  );
+});

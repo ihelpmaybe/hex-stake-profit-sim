@@ -53,8 +53,8 @@ export function simulateOnce(input) {
 
   const warnings = [];
   if (chain === "phex" && buyDate < PULSE_LAUNCH) {
-    warnings.push(
-      `pHEX did not trade before Pulse launch (~${PULSE_LAUNCH}); pre-launch buys are N/A for real pHEX cost basis — fulldata prices may be mirrored junk.`,
+    throw new Error(
+      `pHEX only after Pulse launch (${PULSE_LAUNCH}+). Pick a later buy date or switch to eHEX.`,
     );
   }
 

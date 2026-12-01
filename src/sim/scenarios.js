@@ -21,29 +21,43 @@ export const PHEX_SCENARIOS = [
 
 export function runScenarios({
   amount = 1_000_000,
+  spendUsd = null,
   chain = "ehex",
   bpdExtra = false,
+  applyPenalties = false,
   includePhex = false,
 } = {}) {
-  const list = [
-    ...HEADLINE_SCENARIOS.map((s) => ({ ...s, chain })),
-    ...(includePhex || chain === "phex" ? PHEX_SCENARIOS : []),
-  ];
+  const list =
+    chain === "phex"
+      ? PHEX_SCENARIOS.map((s) => ({ ...s }))
+      : [
+          ...HEADLINE_SCENARIOS.map((s) => ({ ...s, chain })),
+          ...(includePhex ? PHEX_SCENARIOS : []),
+        ];
 
   const results = [];
   for (const s of list) {
     try {
       const r = simulateOnce({
-        amount,
+        amount: spendUsd != null ? undefined : amount,
+        spendUsd: spendUsd != null ? spendUsd : undefined,
         buyDate: s.buyDate,
         stakeDays: s.stakeDays,
         chain: s.chain || chain,
         bpdExtra,
+        applyPenalties,
       });
       results.push({ ...s, ok: true, result: r });
     } catch (e) {
       results.push({ ...s, ok: false, error: String(e.message || e) });
     }
   }
-  return { amount, bpdExtra, results };
+  return {
+    amount: spendUsd != null ? null : amount,
+    spendUsd,
+    bpdExtra,
+    applyPenalties,
+    chain,
+    results,
+  };
 }

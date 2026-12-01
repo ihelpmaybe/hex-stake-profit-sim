@@ -6,6 +6,12 @@ import { simulateOnce } from "./once.js";
  */
 export const CHART_BUY_CASES = [
   {
+    id: "jul2020",
+    label: "Jul 2020",
+    buyDate: "2020-07-15",
+    note: "Asker headline: 1M HEX summer 2020",
+  },
+  {
     id: "late2020-bpd",
     label: "Late 2020 · BPD area",
     buyDate: "2020-11-19",
@@ -50,6 +56,7 @@ export const CHART_BUY_CASES = [
  * @param {number} [opts.spendUsd]
  * @param {"ehex"|"phex"} [opts.chain]
  * @param {boolean} [opts.bpdExtra]
+ * @param {boolean} [opts.applyPenalties]
  * @param {string} [opts.markDate]
  * @param {Array<{id:string,label:string,buyDate:string,note?:string}>} [opts.cases]
  */
@@ -58,6 +65,7 @@ export function runBuyCases({
   spendUsd = null,
   chain = "ehex",
   bpdExtra = false,
+  applyPenalties = false,
   markDate = undefined,
   cases = CHART_BUY_CASES,
 } = {}) {
@@ -69,6 +77,7 @@ export function runBuyCases({
         spendUsd: spendUsd != null ? spendUsd : undefined,
         buyDate: c.buyDate,
         endToday: true,
+        applyPenalties,
         chain,
         bpdExtra,
         markDate,
@@ -104,6 +113,7 @@ export function runBuyCases({
     spendUsd,
     chain,
     bpdExtra,
+    applyPenalties,
     markDate: ok[0]?.result.mark.date || markDate || null,
     claimGrade: "buy-dates-guessed-from-chart",
     summary: {

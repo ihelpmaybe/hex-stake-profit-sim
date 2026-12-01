@@ -1,4 +1,6 @@
 const $ = (id) => document.getElementById(id);
+const PULSE_LAUNCH = "2022-05-13";
+const ACTION_BTNS = ["btnBuyCases", "btnOnce", "btnScenarios", "btnSweep"];
 
 function money(n, d = 2) {
   if (n == null || Number.isNaN(n)) return "n/a";
@@ -29,6 +31,13 @@ function setStatus(msg, err = false) {
   el.classList.toggle("err", Boolean(err));
 }
 
+function setBusy(on) {
+  for (const id of ACTION_BTNS) {
+    const b = $(id);
+    if (b) b.disabled = on;
+  }
+}
+
 function sizeMode() {
   const checked = document.querySelector('input[name="sizeMode"]:checked');
   return checked?.value === "usd" ? "usd" : "hex";
@@ -44,14 +53,41 @@ function syncEndToday() {
   const on = $("endToday").checked;
   $("stakeDays").disabled = on;
   $("daysField").classList.toggle("dim", on);
+  $("endAtMaturityRow").hidden = on;
   if (on) {
     $("endAtMaturity").checked = false;
     $("applyPenalties").checked = true;
   }
 }
 
+function syncChain() {
+  const chain = $("chain").value;
+  const buy = $("buyDate");
+  if (chain === "phex") {
+    buy.min = PULSE_LAUNCH;
+    if (buy.value && buy.value < PULSE_LAUNCH) {
+      buy.value = PULSE_LAUNCH;
+      setStatus(`pHEX buys start ${PULSE_LAUNCH} — date bumped.`, false);
+    }
+  } else {
+    buy.min = "2019-12-04";
+  }
+}
+
+function sizeFields() {
+  if (sizeMode() === "usd") {
+    const spendUsd = Number($("spendUsd").value);
+    if (!(spendUsd > 0)) throw new Error("Enter a USD spend > 0");
+    return { spendUsd };
+  }
+  const amount = Number($("amount").value);
+  if (!(amount > 0)) throw new Error("Enter a HEX amount > 0");
+  return { amount };
+}
+
 function inputs() {
-  const base = {
+  return {
+    ...sizeFields(),
     buyDate: $("buyDate").value,
     stakeDays: Number($("stakeDays").value),
     endToday: $("endToday").checked,
@@ -60,19 +96,26 @@ function inputs() {
     chain: $("chain").value,
     bpdExtra: $("bpdExtra").checked,
   };
-  if (sizeMode() === "usd") {
-    return { ...base, spendUsd: Number($("spendUsd").value) };
-  }
-  return { ...base, amount: Number($("amount").value) };
 }
 
 async function post(path, body) {
-  const res = await fetch(path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  const data = await res.json();
+  let res;
+  try {
+    res = await fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new Error("Can't reach the sim server. Run npm start, then reload.");
+  }
+  const text = await res.text();
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error(res.ok ? "Bad JSON from server" : `Server error ${res.status}`);
+  }
   if (!res.ok) throw new Error(data.error || res.statusText);
   return data;
 }
@@ -99,6 +142,12 @@ function badge(green) {
   if (green === true) return `<span class="badge green">GREEN</span>`;
   if (green === false) return `<span class="badge down">DOWN</span>`;
   return `<span class="badge">n/a</span>`;
+}
+
+function sizeLabel(packOrBase) {
+  if (packOrBase.spendUsd != null) return money(packOrBase.spendUsd) + " each";
+  if (packOrBase.amount != null) return hexAmt(packOrBase.amount) + " HEX";
+  return "n/a";
 }
 
 function renderOnce(r) {
@@ -172,17 +221,12 @@ function renderBuyCases(pack) {
   showSummary([
     ["Mark", pack.markDate || "n/a"],
     ["Chain", pack.chain],
-    [
-      "Size",
-      pack.spendUsd != null
-        ? money(pack.spendUsd) + " each"
-        : hexAmt(pack.amount) + " HEX",
-    ],
+    ["Size", sizeLabel(pack)],
     ["Best", pack.summary.bestLabel || "n/a"],
     ["Best P&L", pct(pack.summary.bestPnlPct)],
     ["Worst", pack.summary.worstLabel || "n/a"],
     ["Worst P&L", pct(pack.summary.worstPnlPct)],
-    ["BPD extra", pack.bpdExtra ? "ON" : "OFF"],
+    ["Penalties", pack.applyPenalties ? "ON" : "OFF"],
   ]);
 
   const cards = pack.results
@@ -223,8 +267,10 @@ function renderScenarios(pack) {
     anyGreen ? "green" : "down",
   );
   showSummary([
-    ["Amount", pack.amount.toLocaleString()],
+    ["Size", sizeLabel(pack)],
+    ["Chain", pack.chain || "mixed"],
     ["BPD extra", pack.bpdExtra ? "ON" : "OFF"],
+    ["Penalties", pack.applyPenalties ? "ON" : "OFF"],
     ["Runs", String(pack.results.length)],
     [
       "Green",
@@ -249,7 +295,7 @@ function renderScenarios(pack) {
     .join("");
 
   $("results").innerHTML = `
-    <div class="results-head"><h2>Long-stake scenarios</h2><div class="meta">fixed lengths · not end-today</div></div>
+    <div class="results-head"><h2>Long-stake scenarios</h2><div class="meta">fixed lengths · still-locked mark-to-market</div></div>
     <div class="card-grid">${cards}</div>`;
 }
 
@@ -262,8 +308,8 @@ function renderSweep(sw) {
     green ? "green" : "down",
   );
   showSummary([
-    ["Amount", sw.amount.toLocaleString()],
-    ["Stake days", String(sw.stakeDays)],
+    ["Size", sizeLabel(sw)],
+    ["Mode", sw.endToday ? "end-today" : `${sw.stakeDays}d fixed`],
     ["Step", `${sw.stepDays}d`],
     ["First green", sw.firstGreenBuyDate || "none"],
   ]);
@@ -273,19 +319,21 @@ function renderSweep(sw) {
     .map((r) => {
       return `<div class="card">
         <div class="title"><span>${r.buyDate}</span>${badge(r.green)}</div>
-        <div class="line">cost ${money(r.costUsd)} · end ${hexAmt(r.endHex)} HEX</div>
+        <div class="line">cost ${money(r.costUsd)} · end ${hexAmt(r.endHex)} HEX${r.stakeDays ? " · " + r.stakeDays + "d" : ""}</div>
         <div class="pnl">${money(r.stakedMarkUsd)} · ${money(r.stakedPnlUsd)} (${pct(r.stakedPnlPct)})</div>
       </div>`;
     })
     .join("");
 
+  const errs = sw.rows.filter((r) => r.error).length;
   $("results").innerHTML = `
-    <div class="results-head"><h2>Buy-date sweep</h2><div class="meta">${sw.chain} · ${sw.from} → ${sw.to}</div></div>
+    <div class="results-head"><h2>Buy-date sweep</h2><div class="meta">${sw.chain} · ${sw.from} → ${sw.to}${errs ? " · " + errs + " skipped" : ""}</div></div>
     <div class="card-grid">${cards}</div>`;
 }
 
 async function run(kind) {
   try {
+    setBusy(true);
     setStatus("Running…");
     const base = inputs();
     if (kind === "buy-cases") {
@@ -294,23 +342,30 @@ async function run(kind) {
         spendUsd: base.spendUsd,
         chain: base.chain,
         bpdExtra: base.bpdExtra,
+        applyPenalties: base.applyPenalties,
       });
       renderBuyCases(pack);
     } else if (kind === "once") {
+      if (!base.buyDate) throw new Error("Pick a buy date");
       const r = await post("/api/once", base);
       renderOnce(r);
     } else if (kind === "scenarios") {
       const pack = await post("/api/scenarios", {
-        amount: base.amount ?? 1_000_000,
+        amount: base.amount,
+        spendUsd: base.spendUsd,
         chain: base.chain,
         bpdExtra: base.bpdExtra,
-        includePhex: true,
+        applyPenalties: base.applyPenalties,
+        includePhex: base.chain === "ehex",
       });
       renderScenarios(pack);
     } else if (kind === "sweep") {
       const sw = await post("/api/sweep", {
-        amount: base.amount ?? 1_000_000,
-        stakeDays: base.endToday ? 5555 : base.stakeDays,
+        amount: base.amount,
+        spendUsd: base.spendUsd,
+        stakeDays: base.stakeDays,
+        endToday: base.endToday,
+        applyPenalties: base.applyPenalties,
         chain: base.chain,
         bpdExtra: base.bpdExtra,
         stepDays: 30,
@@ -320,6 +375,8 @@ async function run(kind) {
     setStatus("Done");
   } catch (e) {
     setStatus(String(e.message || e), true);
+  } finally {
+    setBusy(false);
   }
 }
 
@@ -337,15 +394,16 @@ $("dayPresets").addEventListener("click", (ev) => {
 });
 
 $("endToday").addEventListener("change", syncEndToday);
+$("chain").addEventListener("change", syncChain);
 document.querySelectorAll('input[name="sizeMode"]').forEach((el) => {
   el.addEventListener("change", syncSizeMode);
 });
 
 syncSizeMode();
 syncEndToday();
+syncChain();
 
 $("results").innerHTML =
-  '<div class="empty">Hit <b>Run chart buy cases</b> — each mark stakes until today as the end day, then shows USD vs cost.</div>';
+  '<div class="empty">Loading chart buy cases…</div>';
 
-// Auto-run the chart pack on load so the face isn't empty.
 run("buy-cases");

@@ -94,10 +94,11 @@ async function handleApi(req, res, pathname) {
     if (req.method === "POST" && pathname === "/api/buy-cases") {
       const body = await readJson(req);
       const pack = runBuyCases({
-        amount: body.amount ?? 1_000_000,
+        amount: body.spendUsd != null ? undefined : (body.amount ?? 1_000_000),
         spendUsd: body.spendUsd != null ? body.spendUsd : null,
         chain: body.chain || "ehex",
         bpdExtra: Boolean(body.bpdExtra),
+        applyPenalties: Boolean(body.applyPenalties),
         markDate: body.markDate || undefined,
       });
       send(res, 200, pack);
@@ -107,9 +108,11 @@ async function handleApi(req, res, pathname) {
     if (req.method === "POST" && pathname === "/api/scenarios") {
       const body = await readJson(req);
       const pack = runScenarios({
-        amount: body.amount ?? 1_000_000,
+        amount: body.spendUsd != null ? undefined : (body.amount ?? 1_000_000),
+        spendUsd: body.spendUsd != null ? body.spendUsd : null,
         chain: body.chain || "ehex",
         bpdExtra: Boolean(body.bpdExtra),
+        applyPenalties: Boolean(body.applyPenalties),
         includePhex: Boolean(body.includePhex ?? body.phex),
       });
       send(res, 200, pack);
@@ -119,10 +122,13 @@ async function handleApi(req, res, pathname) {
     if (req.method === "POST" && pathname === "/api/sweep") {
       const body = await readJson(req);
       const sw = sweepBuyDates({
-        amount: body.amount ?? 1_000_000,
-        stakeDays: body.stakeDays ?? 5555,
+        amount: body.spendUsd != null ? undefined : (body.amount ?? 1_000_000),
+        spendUsd: body.spendUsd != null ? body.spendUsd : null,
+        stakeDays: body.endToday ? undefined : (body.stakeDays ?? 5555),
+        endToday: Boolean(body.endToday),
+        applyPenalties: Boolean(body.applyPenalties),
         chain: body.chain || "ehex",
-        from: body.from || "2019-12-04",
+        from: body.from || undefined,
         to: body.to || undefined,
         stepDays: body.stepDays ?? 30,
         bpdExtra: Boolean(body.bpdExtra),

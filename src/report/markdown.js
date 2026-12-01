@@ -86,7 +86,7 @@ export function formatOnceMarkdown(r) {
 
 export function formatScenariosMarkdown(pack) {
   const lines = [
-    `# Scenario pack · ${pack.amount.toLocaleString()} HEX`,
+    `# Scenario pack · ${pack.spendUsd != null ? "$" + pack.spendUsd + " spend" : (pack.amount?.toLocaleString() || "?") + " HEX"}`,
     "",
     `BPD extra credit: ${pack.bpdExtra ? "ON" : "OFF"}`,
     "",
