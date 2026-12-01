@@ -72,6 +72,55 @@ function syncChain() {
   } else {
     buy.min = "2019-12-04";
   }
+  loadInflation(chain);
+}
+
+async function loadInflation(chain) {
+  const head = $("inflationHeadline");
+  const stats = $("inflationStats");
+  const spark = $("inflationSpark");
+  if (!head) return;
+  try {
+    const res = await fetch(`/api/inflation?chain=${encodeURIComponent(chain || "ehex")}`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || res.statusText);
+    head.textContent = data.headline;
+    const w = data.windows;
+    stats.innerHTML = [
+      ["Now (90d)", fmtInflationCell(w.now90d)],
+      ["2021–23", fmtInflationCell(w.era2021_2023)],
+      ["Pre-2021", fmtInflationCell(w.early)],
+      [
+        "Latest day",
+        `${data.latest.payoutPerT.toFixed(2)} HEX/T` +
+          (data.latest.apy != null ? ` · ~${Number(data.latest.apy).toFixed(1)}% APY` : ""),
+      ],
+    ]
+      .map(
+        ([k, v]) =>
+          `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`,
+      )
+      .join("");
+    spark.innerHTML = data.sparkline.points
+      .map((p) => {
+        const h = Math.max(4, Math.round(p.bar * 100));
+        return `<span class="spark-bar" style="height:${h}%" title="${p.date}: ${p.payoutPerT.toFixed(2)} HEX/T-share/day"></span>`;
+      })
+      .join("");
+  } catch (e) {
+    head.textContent = String(e.message || e);
+    stats.innerHTML = "";
+    spark.innerHTML = "";
+  }
+}
+
+function fmtInflationCell(w) {
+  if (!w) return "n/a";
+  const pay =
+    w.payoutPerTMedian != null ? `${w.payoutPerTMedian.toFixed(2)} HEX/T` : "n/a";
+  const apy =
+    w.apyMedianSane != null ? ` · ~${w.apyMedianSane.toFixed(1)}% APY` : "";
+  return pay + apy;
 }
 
 function sizeFields() {
@@ -401,6 +450,7 @@ document.querySelectorAll('input[name="sizeMode"]').forEach((el) => {
 
 syncSizeMode();
 syncEndToday();
+// syncChain loads inflation for current chain
 syncChain();
 
 $("results").innerHTML =

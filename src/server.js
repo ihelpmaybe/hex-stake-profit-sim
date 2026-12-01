@@ -7,6 +7,7 @@ import { simulateOnce } from "./sim/once.js";
 import { runScenarios } from "./sim/scenarios.js";
 import { sweepBuyDates } from "./sim/sweep.js";
 import { runBuyCases } from "./sim/buyCases.js";
+import { inflationPulse } from "./sim/inflation.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -69,6 +70,13 @@ async function handleApi(req, res, pathname) {
   try {
     if (req.method === "GET" && pathname === "/api/health") {
       send(res, 200, { ok: true, service: "hex-stake-profit-sim", port: PORT });
+      return;
+    }
+
+    if (req.method === "GET" && pathname === "/api/inflation") {
+      const u = new URL(req.url || "/", "http://local");
+      const chain = u.searchParams.get("chain") === "phex" ? "phex" : "ehex";
+      send(res, 200, inflationPulse({ chain }));
       return;
     }
 
