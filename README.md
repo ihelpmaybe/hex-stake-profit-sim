@@ -1,21 +1,33 @@
 # HEX / pHEX stake profitability simulator
 
-Private planning + build board for a **historical buy → stake → USD P&L** tool.
+Private tool: **buy date → stake → USD P&L** (not a live wallet dashboard).
 
-## Question this answers
+## Quick start
 
-> Would 1,000,000 HEX bought on date *D*, placed into a stake of length *N*, be profitable today (or at maturity) given daily payouts and price — for eHEX and pHEX? From which buy-dates is that bag underwater?
+```bash
+node src/cli.js scenarios
+node src/cli.js once --amount 1000000 --buy 2020-07-15 --days 5555
+node src/cli.js sweep --amount 1000000 --days 5555 --step 30
+node src/cli.js scenarios --phex
+npm test
+```
+
+## What “profitable” means
+
+USD mark-to-market of the staked end HEX vs what you paid — **not** “more HEX than principal.”
+
+## Flags
+
+| Flag | Meaning |
+|------|---------|
+| `--chain ehex\|phex` | Ethereum HEX vs Pulse HEX |
+| `--bpd-extra` | Add lunagray-style BPD credit (~3643 HEX/T on day 356). Default **off** — fulldata day 352 has no such spike. |
+| `--json` / `--md` | Output shape |
+
+## Data
+
+Vendored under `data/` — see `data/MANIFEST.json`.
 
 ## Status
 
-**Planning / backlog only.** Implementation tracked in [`TODO.md`](./TODO.md).
-
-## Non-goals (v0)
-
-- Not a live wallet stake dashboard
-- Not mHEX / MoneyDesk
-- Not advice — counterfactual math + mark-to-market
-
-## Stack intent (wrap first)
-
-Reuse existing daily price JSON + HEXDailyStats-style fulldata + classic LPB/BPB share math. Thin CLI first; UI later if needed.
+v0.1 — CLI `once` / `scenarios` / `sweep` + LPB/BPB + fixtures. Penalties still later. Board: `TODO.md`.
