@@ -159,9 +159,9 @@ export function plainEnglishFromPack(pack) {
 
 export function formatSweepMarkdown(sw) {
   const lines = [
-    `# Buy-date sweep · ${sw.amount.toLocaleString()} HEX · ${sw.stakeDays}d · ${sw.chain}`,
+    `# Buy-date sweep · ${sw.spendUsd != null ? "$" + sw.spendUsd : (sw.amount?.toLocaleString() || "?") + " HEX"} · ${sw.endToday ? "end-today" : (sw.stakeDays + "d")} · ${sw.chain}`,
     "",
-    `Step: ${sw.stepDays}d · BPD extra: ${sw.bpdExtra ? "ON" : "OFF"}`,
+    `Step: ${sw.stepDays}d · BPD extra: ${sw.bpdExtra ? "ON" : "OFF"} · penalties: ${sw.applyPenalties ? "ON" : "OFF"}`,
     "",
     sw.firstGreenBuyDate
       ? `**First USD-green buy date in sweep:** ${sw.firstGreenBuyDate} (P&L ${money(sw.firstGreen.stakedPnlUsd)})`
