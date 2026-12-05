@@ -1,6 +1,9 @@
 /**
  * Build static GitHub Pages site under docs/ (generated; not committed).
  * Client-side sim + hub footer / visit pixel.
+ *
+ * Fulldata JSON is gitignored locally — CI (and local builds without a
+ * snapshot) fetch the public Worker mirrors used by pulse-hex-daily.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -9,6 +12,15 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 const DOCS = path.join(ROOT, "docs");
+const DATA = path.join(ROOT, "data");
+
+/** Same lineage as pulse-hex-daily / hexstats.today Worker. */
+const FULLDATA_MIRRORS = {
+  "fulldataethereum.json":
+    "https://hexstats.chingching.xyz/fulldataethereum",
+  "fulldatapulsechain.json":
+    "https://hexstats.chingching.xyz/fulldatapulsechain",
+};
 
 function rmrf(p) {
   fs.rmSync(p, { recursive: true, force: true });
@@ -28,12 +40,42 @@ function cpDir(src, dest) {
   }
 }
 
+async function ensureFulldata() {
+  mkdirp(DATA);
+  for (const [name, url] of Object.entries(FULLDATA_MIRRORS)) {
+    const dest = path.join(DATA, name);
+    if (fs.existsSync(dest) && fs.statSync(dest).size > 1000) {
+      console.log(`fulldata ok (local): ${name}`);
+      continue;
+    }
+    console.log(`fulldata fetch: ${name}`);
+    const res = await fetch(url);
+    if (!res.ok) {
+      throw new Error(`Fulldata fetch failed ${name}: HTTP ${res.status} (${url})`);
+    }
+    const text = await res.text();
+    let parsed;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      throw new Error(`Fulldata not JSON: ${name}`);
+    }
+    if (!Array.isArray(parsed) || parsed.length < 100) {
+      throw new Error(`Fulldata looks empty/short: ${name} (len=${parsed?.length})`);
+    }
+    fs.writeFileSync(dest, text);
+    console.log(`fulldata wrote ${name} (${parsed.length} rows)`);
+  }
+}
+
+await ensureFulldata();
+
 rmrf(DOCS);
 mkdirp(DOCS);
 mkdirp(path.join(DOCS, "lib"));
 mkdirp(path.join(DOCS, "data"));
 
-cpDir(path.join(ROOT, "data"), path.join(DOCS, "data"));
+cpDir(DATA, path.join(DOCS, "data"));
 cpDir(path.join(ROOT, "src", "math"), path.join(DOCS, "lib", "math"));
 cpDir(path.join(ROOT, "src", "sim"), path.join(DOCS, "lib", "sim"));
 mkdirp(path.join(DOCS, "lib", "data"));

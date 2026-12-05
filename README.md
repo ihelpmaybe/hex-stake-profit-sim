@@ -8,6 +8,8 @@ Buy date → stake → **USD P&L vs cost** · inflation pulse · amount matrix �
 
 GitHub Actions builds `docs/` from `ui/` + `data/` + `src/` on every push. Do not commit `docs/`.
 
+`data/fulldata*.json` stay gitignored; `npm run build:pages` (and CI) fetch them from the hexstats Worker mirrors when missing so the live sim can warm.
+
 ```powershell
 .\start-ui.ps1
 # or: npm start
