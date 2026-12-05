@@ -44,6 +44,8 @@ fs.copyFileSync(
 
 fs.copyFileSync(path.join(ROOT, "ui", "styles.css"), path.join(DOCS, "styles.css"));
 fs.copyFileSync(path.join(ROOT, "ui", "app.js"), path.join(DOCS, "app.js"));
+// Face modules (app.js imports ./lib/*.js) — sit beside math/sim under docs/lib/
+cpDir(path.join(ROOT, "ui", "lib"), path.join(DOCS, "lib"));
 
 const html = fs
   .readFileSync(path.join(ROOT, "ui", "index.html"), "utf8")
