@@ -187,7 +187,7 @@ document.querySelectorAll('input[name="sizeMode"]').forEach((el) => {
 document.addEventListener("keydown", (ev) => {
   if (ev.key === "Enter" && ev.target.tagName !== "TEXTAREA" && ev.target.tagName !== "BUTTON") {
     ev.preventDefault();
-    run("once");
+    run("loss-chart");
   }
 });
 

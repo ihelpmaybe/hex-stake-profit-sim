@@ -4,14 +4,14 @@
     {
       "path": "fulldataethereum.json",
       "role": "eHEX daily payout / tshareRate / protocol stats",
-      "source": "vendored from ihelpmaybe.github.io/pulse-hex-daily (HEXDailyStats-style)",
-      "notes": "payoutPerTshareHEX on day 352 has no ~3643 BPD spike"
+      "source": "hexstats.chingching.xyz/fulldataethereum (build-time fetch when missing)",
+      "notes": "payoutPerTshareHEX on day 352 has no ~3643 BPD spike; gitignored — CI/build pulls mirror"
     },
     {
       "path": "fulldatapulsechain.json",
       "role": "pHEX daily stats + pricePulseX",
-      "source": "vendored from ihelpmaybe.github.io/pulse-hex-daily",
-      "notes": "Prefer pricePulseX for pHEX marks; pre-Pulse buys are N/A"
+      "source": "hexstats.chingching.xyz/fulldatapulsechain (build-time fetch when missing)",
+      "notes": "Prefer pricePulseX for pHEX marks; pre-Pulse buys are N/A; gitignored — CI/build pulls mirror"
     },
     {
       "path": "HEX-USD-1D.json",
