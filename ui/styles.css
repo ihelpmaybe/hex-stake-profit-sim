@@ -265,7 +265,7 @@ select:focus-visible {
 .inflation-foot {
   margin-top: 0.45rem;
   font-size: 0.72rem;
-  color: var(--faint);
+  color: var(--muted);
 }
 
 .inflation-compare {
