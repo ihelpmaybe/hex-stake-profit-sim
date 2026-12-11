@@ -19,8 +19,25 @@
     <meta name="twitter:image" content="https://ihelpmaybe.github.io/hub-icons/hex-stake-sim.svg" />
     <style>html,body{background:#000;color:#eceae4;margin:0}</style>
     <link rel="stylesheet" href="./styles.css" />
-  </head>
+    <link rel="stylesheet" href="https://ihelpmaybe.github.io/kit/guide-bars.css?v=2" />
+</head>
   <body data-ihmb-site="hex-sim">
+  <header class="board-chrome" id="lt-guide-bars" aria-label="Live prices and news">
+    <div class="ticker" id="lt-live-bar" hidden>
+      <div class="ticker-track" id="lt-live-track"></div>
+    </div>
+    <div class="price-ticker">
+      <div class="price-crawl" aria-label="PulseChain prices">
+        <div class="ticker-track" id="lt-price-track"></div>
+      </div>
+    </div>
+    <div class="news-ticker" id="lt-news-ticker">
+      <div class="news-crawl" aria-label="News">
+        <div class="ticker-track" id="lt-news-track" aria-live="polite"></div>
+      </div>
+    </div>
+  </header>
+
     <div class="shell">
       <aside class="controls" aria-label="Simulator controls">
         <header class="brand">
@@ -162,5 +179,6 @@
       defer
     ></script>
     <script type="module" src="./app.js"></script>
-  </body>
+    <script src="https://ihelpmaybe.github.io/kit/guide-bars.js?v=2" defer></script>
+</body>
 </html>
